@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台語羅馬字轉換 Taiwanese Romanization</title>
+<style>
+:root{--bg:#171310;--panel:#221c17;--panel2:#2a231c;--ink:#f3ece1;--mut:#b8a893;--acc:#e0a458;--acc2:#8fc1a9;--bad:#ef8d7d;--line:#453a2e;--chip:#33291f}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:radial-gradient(1100px 520px at 85% -10%,#3a2c1e 0,var(--bg) 55%);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.65}
+.wrap{max-width:1060px;margin:0 auto;padding:20px 16px 48px}
+header{padding:26px 0 8px}
+.kicker{letter-spacing:.28em;font-size:.72rem;color:var(--acc);text-transform:uppercase}
+h1{margin:.25em 0 .15em;font-size:clamp(1.7rem,5vw,2.6rem);line-height:1.2}
+.sub{color:var(--mut);max-width:48em;margin:0}
+.grid{display:grid;grid-template-columns:1fr;gap:16px;margin-top:18px}
+@media(min-width:880px){.grid{grid-template-columns:1fr 1fr}}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.card h2{margin:0 0 10px;font-size:1.08rem}
+.card h2 .en{color:var(--mut);font-size:.8rem;font-weight:400;margin-left:.4em}
+label{font-size:.86rem;color:var(--mut);display:block;margin:12px 0 4px}
+textarea,select,input[type=text]{width:100%;background:#171310;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:1rem}
+textarea{min-height:104px;resize:vertical;line-height:1.7}
+textarea:focus,select:focus,input:focus{outline:2px solid var(--acc2);outline-offset:1px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 140px}
+button{background:var(--acc);color:#2a1c05;border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500;padding:7px 12px;font-size:.86rem;flex:0 1 auto}
+button.ghost:hover{border-color:var(--acc)}
+button:active{transform:translateY(1px)}
+.hint{font-size:.82rem;color:var(--mut)}
+.out{background:#171310;border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:1.35rem;line-height:1.7;word-break:break-word;min-height:3.2em}
+.out .alt{display:block;font-size:.95rem;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:8px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+th{color:var(--mut);font-weight:600}
+.chip{display:inline-block;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:1px 11px;margin:2px;font-size:.9rem}
+.chip b{color:var(--acc)}
+canvas{width:100%;height:170px;display:block;background:#171310;border:1px solid var(--line);border-radius:10px}
+details{margin-top:10px}summary{cursor:pointer;color:var(--acc2)}
+footer{margin-top:26px;color:var(--mut);font-size:.82rem;border-top:1px solid var(--line);padding-top:14px}
+.warn{color:var(--bad);font-size:.86rem}
+.quizopt{display:block;width:100%;text-align:left;margin:6px 0;background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.quizopt.right{border-color:var(--acc2);color:var(--acc2)}
+.quizopt.wrong{border-color:var(--bad);color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="kicker">Taiwanese Romanization · 799</div>
+<h1>台語羅馬字轉換</h1>
+<p class="sub">在台羅（Tâi-lô，教育部臺灣閩南語羅馬字拼音）與白話字（POJ）之間做規則式互轉，支援調符／調號互換、連讀變調標記，以及常用漢字與台羅的查表轉換。難點在多書寫系統的對應表（ch↔ts、o͘↔oo、ⁿ↔nn、eng↔ing、oa↔ua…）與調符位置、變調例外規則。</p>
+</header>
+
+<section class="card" aria-label="轉換器">
+<h2>轉換器<span class="en">Converter</span></h2>
+<div class="row" id="examples"></div>
+<label for="input">輸入（羅馬字可用調符或調號，如 <span lang="nan">Tâi-uân</span> 或 tai5-uan1；漢字直接輸入）</label>
+<textarea id="input" spellcheck="false"></textarea>
+<div class="row">
+<div><label for="dir">方向</label>
+<select id="dir">
+<option value="poj2tl">白話字 POJ → 台羅 Tâi-lô</option>
+<option value="tl2poj">台羅 Tâi-lô → 白話字 POJ</option>
+<option value="han2tl">漢字 → 台羅</option>
+<option value="han2poj">漢字 → 白話字</option>
+<option value="tl2han">台羅 → 漢字（候選）</option>
+</select></div>
+<div><label for="toneStyle">聲調呈現</label>
+<select id="toneStyle">
+<option value="mark">調符（Tâi-uan）</option>
+<option value="number">調號（tai5-uan1）</option>
+<option value="none">不標調（tai-uan）</option>
+</select></div>
+<div><label for="sandhi">連讀變調</label>
+<select id="sandhi">
+<option value="off">不標變調（本調）</option>
+<option value="group">標變調：連字號詞組內（末音節不變）</option>
+<option value="phrase">標變調：整句（僅末音節不變）</option>
+</select></div>
+<div><label for="dialect">第五調變調（腔調差異）</label>
+<select id="dialect">
+<option value="7">5 → 7（多數腔口）</option>
+<option value="3">5 → 3（部分泉腔）</option>
+</select></div>
+</div>
+<div class="row" style="margin-top:14px">
+<button id="convert">轉換</button>
+<button class="ghost" id="swap">⇅ 交換方向</button>
+<button class="ghost" id="copy">複製結果</button>
+</div>
+<label>結果</label>
+<div class="out" id="output" aria-live="polite"></div>
+<p class="warn" id="warn"></p>
+</section>
+
+<div class="grid">
+<section class="card" aria-label="音節拆解">
+<h2>音節拆解<span class="en">Syllable breakdown</span></h2>
+<p class="hint">以台羅形式拆解聲母／韻母／聲調，並列出本調→變調（詞組末音節維持本調）。入聲（-p/-t/-k/-h）變調另有規則。</p>
+<div id="breakdown"></div>
+</section>
+<section class="card" aria-label="聲調圖">
+<h2>聲調調值示意<span class="en">Tone contours</span></h2>
+<canvas id="tones" width="640" height="170" aria-label="台語七個聲調的調值示意圖"></canvas>
+<p class="hint">調值為教學示意（五度制概略）：1 高平、2 高降、3 低降、4 中短入、5 低升、7 中平、8 高短入。實際調值因腔口與語境而異。</p>
+<details>
+<summary>對應規則速記（教學模型）</summary>
+<p class="hint">POJ→台羅：ch→ts、chh→tsh、o͘→oo、鼻化 ⁿ→nn、eng→ing、ek→ik、oa→ua、oe→ue（oai→uai、oan→uan、oat→uat 隨之）。調符位置：a 優先，其次 oo 的第一個 o、o、e，再 iu 的 u、ui 的 i，其餘落在 i/u 或成音節鼻音 m／ng 的 n。變調（非末音節）：1→7、7→3、3→2、2→1、5→7（或 3）、入聲 4（-h）→2、4（-p/t/k）→8、8（-h）→3、8（-p/t/k）→4。漢字轉換僅涵蓋內建常用字詞表，多音字只取最常見讀音，未收錄字會標示。</p>
+</details>
+</section>
+</div>
+
+<div class="grid">
+<section class="card" aria-label="字典查詢">
+<h2>常用字詞查詢<span class="en">Dictionary</span></h2>
+<label for="q">輸入漢字或台羅音節（如「台灣」或「tai5」）</label>
+<input type="text" id="q" placeholder="台灣 / tai5 / tsiah8">
+<div id="dictOut" style="margin-top:10px"></div>
+</section>
+<section class="card" aria-label="小測驗">
+<h2>讀音小測驗<span class="en">Quiz</span></h2>
+<p class="hint">隨機抽一個常用字，選出正確的台羅讀音。得分：<b id="score">0 / 0</b></p>
+<div id="quiz"></div>
+<button class="ghost" id="nextQuiz">下一題</button>
+</section>
+</div>
+
+<footer>
+<p>免責聲明：本網站為非營利教育用途的教學示意工具。羅馬字互轉依公開的台羅／白話字對應規則實作，漢字讀音僅涵蓋內建常用字詞表且多音字取常見讀音，變調與調值為一般規則概略，實際讀音請以教育部《臺灣閩南語常用詞辭典》等權威資料為準。</p>
+</footer>
+</div>
+<script>
+'use strict';
+/* ===== Tone marks ===== */
+var TONE_MARKS={2:'\u0301',3:'\u0300',5:'\u0302',7:'\u0304',8:'\u030d'};
+var MARK_TONES={'\u0301':2,'\u0300':3,'\u0302':5,'\u0304':7,'\u030d':8};
+/* Strip tone diacritic / digit; also normalise POJ o͘ (o+U+0358) and nasal ⁿ.
+   Returns {base, tone} with base in a neutral spelling (oo, nn) but initials/finals untouched. */
+function stripTone(syl){
+ var s=String(syl).normalize('NFD'),tone=null,base='';
+ for(var i=0;i<s.length;i++){
+  var ch=s[i];
+  if(MARK_TONES[ch]){tone=MARK_TONES[ch];continue;}
+  if(ch==='\u0358'){base+='o';continue;} /* o + dot -> oo */
+  if(ch==='\u207f'){base+='nn';continue;} /* superscript n -> nn */
+  base+=ch;
+ }
+ var m=base.match(/^(.*?)([1-8])$/);
+ if(m&&/[a-z]/i.test(m[1])){base=m[1];if(tone==null)tone=parseInt(m[2],10);}
+ return{base:base.normalize('NFC'),tone:tone};
+}
+function checkedEnding(base){var m=base.match(/([ptkh])$/);return m?m[1]:null;}
+function inferTone(base,tone){
+ if(tone!=null)return tone;
+ return checkedEnding(base)?4:1; /* unmarked: checked -> 4, else 1 */
+}
+/* Where does the tone mark go? a > oo(first o) > o > e > iu(u) > ui(i) > i/u > syllabic m/ng */
+function toneVowelIndex(base){
+ var b=base.toLowerCase(),i;
+ if((i=b.indexOf('a'))>=0)return i;
+ if((i=b.indexOf('oo'))>=0)return i;
+ if((i=b.indexOf('o'))>=0)return i;
+ if((i=b.indexOf('e'))>=0)return i;
+ if((i=b.indexOf('iu'))>=0)return i+1;
+ if((i=b.indexOf('ui'))>=0)return i+1;
+ if((i=b.indexOf('i'))>=0)return i;
+ if((i=b.indexOf('u'))>=0)return i;
+ if((i=b.indexOf('m'))>=0)return i;
+ if((i=b.indexOf('ng'))>=0)return i;
+ return -1;
+}
+function placeToneMark(base,tone){
+ if(!TONE_MARKS[tone])return base;
+ var i=toneVowelIndex(base);
+ if(i<0)return base;
+ return (base.slice(0,i+1)+TONE_MARKS[tone]+base.slice(i+1)).normalize('NFC');
+}
+function renderSyllable(base,tone,style){
+ if(style==='number')return base+(tone==null?'':tone);
+ if(style==='none')return base;
+ return placeToneMark(base,tone);
+}
+/* ===== POJ <-> Tai-lo segment rules (operate on tone-stripped base) ===== */
+function pojBaseToTailo(base){
+ var s=base;
+ s=s.replace(/chh/gi,function(m){return m[0]==='C'?'Tsh':'tsh';});
+ s=s.replace(/ch/gi,function(m){return m[0]==='C'?'Ts':'ts';});
+ s=s.replace(/eng$/i,function(m){return m[0]==='E'?'Ing':'ing';});
+ s=s.replace(/ek$/i,function(m){return m[0]==='E'?'Ik':'ik';});
+ s=s.replace(/oa/gi,function(m){return m[0]==='O'?'Ua':'ua';});
+ s=s.replace(/oe/gi,function(m){return m[0]==='O'?'Ue':'ue';});
+ return s;
+}
+function tailoBaseToPoj(base){
+ var s=base;
+ s=s.replace(/oo/gi,'\u0001');           /* protect oo -> o͘ */
+ s=s.replace(/nn$/i,'\u0002');           /* final nasal nn -> ⁿ */
+ s=s.replace(/ing$/i,function(m){return m[0]==='I'?'Eng':'eng';});
+ s=s.replace(/ik$/i,function(m){return m[0]==='I'?'Ek':'ek';});
+ s=s.replace(/ua/gi,function(m){return m[0]==='U'?'Oa':'oa';});
+ s=s.replace(/ue/gi,function(m){return m[0]==='U'?'Oe':'oe';});
+ s=s.replace(/tsh/gi,function(m){return m[0]==='T'?'Chh':'chh';});
+ s=s.replace(/ts/gi,function(m){return m[0]==='T'?'Ch':'ch';});
+ s=s.replace(/\u0001/g,'o\u0358').replace(/\u0002/g,'\u207f');
+ return s.normalize('NFC');
+}
+/* Convert one syllable between systems, preserving tone; style mark|number|none.
+   POJ tone mark on o͘ sits on the o (ō͘); placeToneMark handles it since base has oo. */
+function convertSyllable(syl,dir,style){
+ var p=stripTone(syl);
+ var tone=inferTone(p.base,p.tone);
+ var base=dir==='poj2tl'?pojBaseToTailo(p.base):tailoBaseToPoj(p.base);
+ if(dir==='tl2poj'&&(style||'mark')==='mark'&&TONE_MARKS[tone]){
+  /* mark the o of o͘, before the combining dot */
+  var i=base.indexOf('o\u0358');
+  if(i>=0&&toneVowelIndex(p.base)===p.base.toLowerCase().indexOf('oo'))
+   return (base.slice(0,i+1)+TONE_MARKS[tone]+base.slice(i+1)).normalize('NFC');
+ }
+ return renderSyllable(base,tone,style||'mark');
+}
+/* ===== Tone sandhi (變調) ===== */
+function sandhiTone(tone,base,opts){
+ opts=opts||{};
+ var end=checkedEnding(base||'');
+ switch(tone){
+  case 1:return 7;
+  case 7:return 3;
+  case 3:return 2;
+  case 2:return 1;
+  case 5:return opts.fiveTo===3?3:7;
+  case 4:return end==='h'?2:8;
+  case 8:return end==='h'?3:4;
+  default:return tone;
+ }
+}
+/* Split romanized text into tokens: syllables with separators preserved. */
+function tokenize(text){
+ var parts=String(text||'').split(/([\s\-–—,，。！？!?;；:：、'"「」『』()（）]+)/);
+ var tokens=[];
+ parts.forEach(function(part){
+  if(!part)return;
+  if(/^[\s\-–—,，。！？!?;；:：、'"「」『』()（）]+$/.test(part))tokens.push({sep:part});
+  else tokens.push({syl:part});
+ });
+ return tokens;
+}
+/* Convert romanized text. opts: {style, sandhi:'off'|'group'|'phrase', fiveTo:7|3}
+   Sandhi applies to non-final syllables of each hyphen group (group) or whole text (phrase);
+   the changed tone is what gets rendered. Input syllables are read in the source system. */
+function convertRoman(text,dir,opts){
+ opts=opts||{};
+ var style=opts.style||'mark';
+ var tokens=tokenize(text);
+ var sylIdx=tokens.map(function(t,i){return t.syl?i:-1;}).filter(function(i){return i>=0;});
+ var parsed={};
+ sylIdx.forEach(function(i){var p=stripTone(tokens[i].syl);parsed[i]={base:p.base,tone:inferTone(p.base,p.tone)};});
+ var sandhiAt={};
+ if(opts.sandhi==='phrase'&&sylIdx.length>1){
+  sylIdx.slice(0,-1).forEach(function(i){sandhiAt[i]=1;});
+ }else if(opts.sandhi==='group'){
+  /* a syllable undergoes sandhi if the next token is a hyphen separator followed by a syllable */
+  sylIdx.forEach(function(i){
+   var next=tokens[i+1],after=tokens[i+2];
+   if(next&&next.sep&&/[-–—]/.test(next.sep)&&after&&after.syl)sandhiAt[i]=1;
+  });
+ }
+ var out=tokens.map(function(t,i){
+  if(t.sep)return t.sep;
+  var p=parsed[i];
+  var tone=sandhiAt[i]?sandhiTone(p.tone,dir==='poj2tl'?pojBaseToTailo(p.base):p.base,opts):p.tone;
+  var base=dir==='poj2tl'?pojBaseToTailo(p.base):dir==='tl2poj'?tailoBaseToPoj(p.base):p.base;
+  if(dir==='tl2poj'&&style==='mark'&&TONE_MARKS[tone]){
+   var j=base.indexOf('o\u0358');
+   if(j>=0&&toneVowelIndex(p.base)===p.base.toLowerCase().indexOf('oo'))
+    return (base.slice(0,j+1)+TONE_MARKS[tone]+base.slice(j+1)).normalize('NFC');
+  }
+  return renderSyllable(base,tone,style);
+ }).join('');
+ return out;
+}
+/* ===== Syllable analysis (Tai-lo) ===== */
+var INITIALS=['tsh','ts','ph','th','kh','ng','p','t','k','b','g','m','n','l','h','s','j'];
+function parseSyllable(syl){
+ var p=stripTone(syl);
+ var base=p.base.toLowerCase();
+ var initial='';
+ for(var i=0;i<INITIALS.length;i++){
+  if(base.indexOf(INITIALS[i])===0){
+   /* 'ng'/'m'/'n' alone are syllabic nasals, not initials */
+   if(base===INITIALS[i])break;
+   initial=INITIALS[i];break;
+  }
+ }
+ var final=base.slice(initial.length);
+ return{base:base,initial:initial,final:final,tone:inferTone(base,p.tone),
+  checked:checkedEnding(base),nasal:/nn$/.test(base)};
+}
+/* ===== Built-in common character/word dictionary (Tai-lo, tone numbers) =====
+   Teaching subset: most common reading only for polyphonic characters. */
+var CHAR_DATA='我:gua2 你:li2 他:i1 她:i1 咱:lan2 阮:gun2 恁:lin2 是:si7 毋:m7 袂:be7 會:e7 有:u7 無:bo5 來:lai5 去:khi3 食:tsiah8 飲:lim2 講:kong2 聽:thiann1 看:khuann3 寫:sia2 讀:thak8 學:oh8 教:ka3 買:be2 賣:be7 好:ho2 歹:phainn2 大:tua7 細:se3 多:tse7 少:tsio2 人:lang5 厝:tshu3 車:tshia1 路:loo7 錢:tsinn5 水:tsui2 茶:te5 飯:png7 麵:mi7 肉:bah4 魚:hi5 狗:kau2 貓:niau1 鳥:tsiau2 花:hue1 樹:tshiu7 山:suann1 海:hai2 天:thinn1 地:te7 日:jit8 月:gueh8 年:ni5 廟:bio7 謝:sia7 請:tshiann2 愛:ai3 佮:kah4 佇:ti7 對:tui3 為:ui7 共:ka7 予:hoo7 閣:koh4 真:tsin1 誠:tsiann5 最:tsue3 較:khah4 濟:tse7 幾:kui2 偌:gua7 銀:gin5 金:kim1 紅:ang5 青:tshinn1 白:peh8 烏:oo1 黃:ng5 綠:lik8 藍:lam5 酸:sng1 甜:tinn1 苦:khoo2 鹹:kiam5 辣:luah8 燒:sio1 冷:ling2 熱:juah8 新:sin1 舊:ku7 長:tng5 短:te2 高:koan5 矮:e2 肥:pui5 瘦:san2 快:kin2 慢:ban7 遠:hn7 近:kin7 內:lai7 外:gua7 頂:ting2 下:e7 前:tsing5 後:au7 左:tso2 右:iu7 東:tang1 西:sai1 南:lam5 北:pak4 春:tshun1 夏:he7 秋:tshiu1 冬:tang1 雨:hoo7 風:hong1 雲:hun5 雪:seh4 電:tian7 話:ue7 字:ji7 冊:tsheh4 紙:tsua2 筆:pit4 門:mng5 窗:thang1 桌:toh4 椅:i2 床:tshng5 衫:sann1 褲:khoo3 鞋:e5 帽:bo7 手:tshiu2 腳:kha1 頭:thau5 面:bin7 目:bak8 喙:tshui3 鼻:phinn7 心:sim1 肝:kuann1 血:hueh4 骨:kut4 皮:phue5 毛:mng5 力:lat8 病:penn7 藥:ioh8 酒:tsiu2 煙:ian1 糖:thng5 鹽:iam5 油:iu5 米:bi2 菜:tshai3 果:kue2 瓜:kue1 豆:tau7 雞:ke1 鴨:ah4 豬:ti1 牛:gu5 羊:iunn5 馬:be2 蟲:thang5 蝦:he5 蟹:hai7 蚵:o5 湯:thng1 糜:mue5 餅:piann2 糕:ko1 冰:ping1 一:tsit8 二:ji7 三:sann1 四:si3 五:goo7 六:lak8 七:tshit4 八:peh4 九:kau2 十:tsap8 百:pah4 千:tshing1 萬:ban7 台:tai5 灣:uan1 北:pak4 雄:hiong5 中:tiong1 學:oh8 校:hau7 生:sinn1 老:lau7 師:su1 醫:i1 院:inn7 市:tshi7 場:tiunn5 夜:ia7 神:sin5 明:bing5 媽:ma2 祖:tsoo2 王:ong5 爺:ia5 勢:se3 歡:huan1 迎:ging5 再:tsai3 毋:m7 通:thang1 朋:ping5 友:iu2 先:sian1 小:sio2 姐:tsia2 阿:a1 爸:pa1 囡:gin2 仔:a2 今:kin1 明:bin5 載:tsai3 昨:tsa1 昏:hng1 早:tsa2 起:khi2 暗:am3 暝:mi5 啥:siann2 物:mih8 佗:to2 位:ui7 按:an2 怎:tsuann2 逐:tak8 家:ke1 猶:iu5 原:guan5 寡:kua2 咖:ka1 啡:pi1 語:gi2 啉:lim1';
+var WORD_DATA='台灣:tai5-uan1 台北:tai5-pak4 高雄:ko1-hiong5 台南:tai5-lam5 台中:tai5-tiong1 朋友:ping5-iu2 先生:sian1-sinn1 小姐:sio2-tsia2 阿媽:a1-ma2 阿爸:a1-pa1 囡仔:gin2-a2 今仔日:kin1-a2-jit8 明仔載:bin5-a2-tsai3 昨昏:tsa1-hng1 早起:tsa2-khi2 暗暝:am3-mi5 學校:hak8-hau7 學生:hak8-sing1 老師:lau7-su1 醫生:i1-sing1 病院:penn7-inn7 市場:tshi7-tiunn5 夜市:ia7-tshi7 神明:sin5-bing5 媽祖:ma2-tsoo2 王爺:ong5-ia5 多謝:to1-sia7 歹勢:phainn2-se3 歡迎:huan1-ging5 再會:tsai3-hue7 毋通:m7-thang1 啥物:siann2-mih8 佗位:to2-ui7 按怎:an2-tsuann2 逐家:tak8-ke1 一寡:tsit8-kua2 猶原:iu5-guan5 咖啡:ka1-pi1 為啥物:ui7-siann2-mih8 食飯:tsiah8-png7 啉茶:lim1-te5';
+function parseDict(data){
+ var d={};
+ data.split(/\s+/).forEach(function(pair){
+  var i=pair.indexOf(':');if(i>0)d[pair.slice(0,i)]=pair.slice(i+1);
+ });
+ return d;
+}
+var CHAR_DICT=parseDict(CHAR_DATA),WORD_DICT=parseDict(WORD_DATA);
+var MAX_WORD=Math.max.apply(null,Object.keys(WORD_DICT).map(function(k){return k.length;}));
+/* Han -> Tai-lo (tone-number syllables joined by -, words space-separated).
+   Longest word match first; unknown Han chars are kept and reported. */
+function hanToTailoRaw(text){
+ var s=String(text||''),tokens=[],unknown=[],i=0;
+ while(i<s.length){
+  var ch=s[i];
+  if(/\s/.test(ch)){i++;continue;}
+  var matched=null;
+  for(var len=Math.min(MAX_WORD,s.length-i);len>=2;len--){
+   var cand=s.substr(i,len);
+   if(WORD_DICT[cand]){matched={han:cand,reading:WORD_DICT[cand]};i+=len;break;}
+  }
+  if(matched){tokens.push(matched);continue;}
+  if(CHAR_DICT[ch]){tokens.push({han:ch,reading:CHAR_DICT[ch]});i++;continue;}
+  if(/[\u4e00-\u9fff]/.test(ch)){unknown.push(ch);tokens.push({han:ch,reading:null});i++;continue;}
+  tokens.push({han:ch,reading:null,punct:true});i++;
+ }
+ return{tokens:tokens,unknown:unknown};
+}
+function hanToRoman(text,system,opts){
+ opts=opts||{};
+ var raw=hanToTailoRaw(text);
+ var joined=raw.tokens.map(function(t){
+  return t.reading?t.reading:t.han;
+ }).join(' ');
+ var converted=system==='poj'
+  ?convertRoman(joined,'tl2poj',opts)
+  :convertRoman(joined,'tl2tl',opts); /* identity segments, applies style+sandhi */
+ return{text:converted,unknown:raw.unknown,tokens:raw.tokens};
+}
+/* Tai-lo -> Han candidates: greedy word match on syllable sequence, else per-syllable candidates. */
+var REVERSE={};
+Object.keys(CHAR_DICT).forEach(function(ch){
+ var r=CHAR_DICT[ch];(REVERSE[r]=REVERSE[r]||[]).push(ch);
+});
+var WORD_BY_READING={};
+Object.keys(WORD_DICT).forEach(function(w){WORD_BY_READING[WORD_DICT[w]]=w;});
+function tailoToHan(text){
+ var syls=tokenize(text).filter(function(t){return t.syl;}).map(function(t){
+  var p=stripTone(t.syl);return p.base.toLowerCase()+(inferTone(p.base,p.tone));
+ });
+ var out=[],i=0;
+ while(i<syls.length){
+  var hit=null;
+  for(var len=Math.min(4,syls.length-i);len>=2;len--){
+   var key=syls.slice(i,i+len).join('-');
+   if(WORD_BY_READING[key]){hit={han:WORD_BY_READING[key],reading:key};i+=len;break;}
+  }
+  if(hit){out.push(hit);continue;}
+  out.push({han:(REVERSE[syls[i]]||[]).join('/')||'？',reading:syls[i],
+   candidates:REVERSE[syls[i]]||[]});
+  i++;
+ }
+ return out;
+}
+function dictSearch(q){
+ q=String(q||'').trim();if(!q)return[];
+ var hits=[];
+ Object.keys(WORD_DICT).forEach(function(w){
+  if(w.indexOf(q)>=0||WORD_DICT[w].indexOf(q.toLowerCase())>=0)hits.push({han:w,reading:WORD_DICT[w]});
+ });
+ Object.keys(CHAR_DICT).forEach(function(ch){
+  if(ch===q||CHAR_DICT[ch]===q.toLowerCase())hits.push({han:ch,reading:CHAR_DICT[ch]});
+ });
+ return hits.slice(0,40);
+}
+/* ===== UI ===== */
+var state={result:'',quiz:{score:0,total:0,answer:null}};
+var EXAMPLES=[
+ {name:'POJ 例句',dir:'poj2tl',text:'Tâi-oan-lâng kóng Tâi-gí, chia̍h-pn̄g lim-tê.'},
+ {name:'台羅例句',dir:'tl2poj',text:'Guá ài Tâi-uan, tsia̍h-pn̄g lim-tê.'},
+ {name:'漢字例句',dir:'han2tl',text:'台灣人講台語，食飯啉茶'},
+ {name:'變調示範',dir:'han2tl',text:'今仔日去夜市食飯'}
+];
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function currentOpts(){
+ return{style:document.getElementById('toneStyle').value,
+  sandhi:document.getElementById('sandhi').value,
+  fiveTo:parseInt(document.getElementById('dialect').value,10)};
+}
+function breakdownSyllables(text,dir){
+ /* normalise to Tai-lo tone-number syllables for display */
+ var tl;
+ if(dir==='han2tl'||dir==='han2poj'){
+  tl=hanToTailoRaw(text).tokens.map(function(t){return t.reading||'';}).join(' ');
+ }else if(dir==='poj2tl'){
+  tl=convertRoman(text,'poj2tl',{style:'number'});
+ }else{
+  tl=convertRoman(text,'tl2tl',{style:'number'});
+ }
+ return tokenize(tl).filter(function(t){return t.syl;}).map(function(t){return parseSyllable(t.syl);});
+}
+function render(){
+ var text=document.getElementById('input').value;
+ var dir=document.getElementById('dir').value;
+ var opts=currentOpts();
+ var out='',warn='';
+ if(dir==='poj2tl'||dir==='tl2poj'){
+  out=convertRoman(text,dir,opts);
+ }else if(dir==='han2tl'||dir==='han2poj'){
+  var r=hanToRoman(text,dir==='han2poj'?'poj':'tl',opts);
+  out=r.text;
+  if(r.unknown.length)warn='未收錄字（原樣保留）：'+r.unknown.join('、')+'。內建字表僅涵蓋常用字。';
+ }else if(dir==='tl2han'){
+  var parts=tailoToHan(text);
+  out=parts.map(function(p){return p.han;}).join('');
+  var amb=parts.filter(function(p){return p.candidates&&p.candidates.length>1;});
+  if(amb.length)warn='同音候選：'+amb.map(function(p){return p.reading+' → '+p.candidates.join('/');}).join('；');
+ }
+ state.result=out;
+ document.getElementById('output').textContent=out||'（無結果）';
+ document.getElementById('warn').textContent=warn;
+ var syls=breakdownSyllables(text,dir);
+ var box=document.getElementById('breakdown');
+ if(!syls.length){box.innerHTML='<p class="hint">尚無可拆解的音節。</p>';return;}
+ box.innerHTML='<table><thead><tr><th>音節（台羅）</th><th>聲母</th><th>韻母</th><th>本調</th><th>變調後</th></tr></thead><tbody>'
+  +syls.map(function(s,i){
+    var sandhi=i<syls.length-1?sandhiTone(s.tone,s.base,opts):s.tone;
+    return '<tr><td><b>'+esc(placeToneMark(s.base,s.tone))+'</b> <span class="hint">'+esc(s.base+s.tone)+'</span></td><td>'
+     +esc(s.initial||'（零聲母）')+'</td><td>'+esc(s.final)+(s.nasal?' <span class="hint">鼻化</span>':'')
+     +(s.checked?' <span class="hint">入聲 -'+s.checked+'</span>':'')+'</td><td>'+s.tone+'</td><td>'
+     +(sandhi===s.tone?s.tone+'（末音節/本調）':s.tone+' → '+sandhi)+'</td></tr>';
+   }).join('')+'</tbody></table>';
+}
+var TONE_CONTOURS=[null,[5,5],[5,3],[3,1],[3,2],[2,4],null,[3,3],[5,5]];
+function drawTones(){
+ var cv=document.getElementById('tones');if(!cv)return;
+ var ctx=null;try{ctx=cv.getContext&&cv.getContext('2d');}catch(e){ctx=null;}
+ if(!ctx)return;
+ var W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);
+ ctx.strokeStyle='#453a2e';ctx.lineWidth=1;
+ for(var g=1;g<=5;g++){var y=18+(5-g)*(H-52)/4;ctx.beginPath();ctx.moveTo(34,y);ctx.lineTo(W-12,y);ctx.stroke();
+  ctx.fillStyle='#b8a893';ctx.font='11px sans-serif';ctx.fillText(String(g),20,y+4);}
+ var tones=[1,2,3,4,5,7,8],colors=['#e0a458','#8fc1a9','#ef8d7d','#c9a2e0','#6fc3df','#e8d44c','#f0f0f0'];
+ tones.forEach(function(t,i){
+  var x0=52+i*((W-80)/7),w=(W-80)/7-16;
+  var c=TONE_CONTOURS[t];
+  var y1=18+(5-c[0])*(H-52)/4,y2=18+(5-c[1])*(H-52)/4;
+  var short=(t===4||t===8);
+  ctx.strokeStyle=colors[i];ctx.lineWidth=3;ctx.beginPath();
+  ctx.moveTo(x0,y1);ctx.lineTo(x0+(short?w*0.45:w),y2);ctx.stroke();
+  ctx.fillStyle=colors[i];ctx.font='bold 13px sans-serif';ctx.textAlign='center';
+  ctx.fillText('第'+t+'調',x0+w/2,H-12);ctx.textAlign='left';
+ });
+}
+function renderDict(){
+ var q=document.getElementById('q').value;
+ var hits=dictSearch(q);
+ document.getElementById('dictOut').innerHTML=hits.length
+  ?hits.map(function(h){return '<span class="chip"><b>'+esc(h.han)+'</b> '+esc(convertRoman(h.reading,'tl2tl',{style:'mark'}))+' <span class="hint">'+esc(h.reading)+'</span></span>';}).join('')
+  :'<p class="hint">查無結果（內建常用字詞表）。</p>';
+}
+function newQuiz(){
+ var chars=Object.keys(CHAR_DICT).filter(function(c){return c.length===1;});
+ var ch=chars[Math.floor(Math.random()*chars.length)];
+ var answer=CHAR_DICT[ch];
+ var opts=[answer];
+ while(opts.length<4){
+  var c2=chars[Math.floor(Math.random()*chars.length)];
+  if(opts.indexOf(CHAR_DICT[c2])<0)opts.push(CHAR_DICT[c2]);
+ }
+ opts.sort(function(){return Math.random()-0.5;});
+ state.quiz.answer=answer;
+ document.getElementById('quiz').innerHTML='<p>「<b style="font-size:1.6rem">'+esc(ch)+'</b>」的台羅讀音是？</p>'
+  +opts.map(function(o){
+    return '<button class="quizopt" data-r="'+esc(o)+'">'+esc(convertRoman(o,'tl2tl',{style:'mark'}))+'（'+esc(o)+'）</button>';
+   }).join('');
+ Array.prototype.forEach.call(document.querySelectorAll('.quizopt'),function(b){
+  b.addEventListener('click',function(){
+   state.quiz.total++;
+   if(b.getAttribute('data-r')===state.quiz.answer){state.quiz.score++;b.className+=' right';}
+   else{b.className+=' wrong';
+    Array.prototype.forEach.call(document.querySelectorAll('.quizopt'),function(x){
+     if(x.getAttribute('data-r')===state.quiz.answer)x.className+=' right';});}
+   document.getElementById('score').textContent=state.quiz.score+' / '+state.quiz.total;
+  });
+ });
+}
+function init(){
+ var ex=document.getElementById('examples');
+ EXAMPLES.forEach(function(e){
+  var b=document.createElement('button');b.className='ghost';b.textContent=e.name;
+  b.addEventListener('click',function(){
+   document.getElementById('input').value=e.text;
+   document.getElementById('dir').value=e.dir;render();
+  });
+  ex.appendChild(b);
+ });
+ document.getElementById('input').value=EXAMPLES[0].text;
+ ['dir','toneStyle','sandhi','dialect'].forEach(function(id){
+  document.getElementById(id).addEventListener('change',render);
+ });
+ document.getElementById('input').addEventListener('input',render);
+ document.getElementById('convert').addEventListener('click',render);
+ document.getElementById('swap').addEventListener('click',function(){
+  var d=document.getElementById('dir');
+  var map={poj2tl:'tl2poj',tl2poj:'poj2tl',han2tl:'tl2han',han2poj:'poj2tl',tl2han:'han2tl'};
+  document.getElementById('input').value=state.result;
+  d.value=map[d.value]||'poj2tl';render();
+ });
+ document.getElementById('copy').addEventListener('click',function(){
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(state.result);
+ });
+ document.getElementById('q').addEventListener('input',renderDict);
+ document.getElementById('nextQuiz').addEventListener('click',newQuiz);
+ render();drawTones();newQuiz();
+ document.getElementById('q').value='台灣';renderDict();
+}
+window.__app={stripTone:stripTone,placeToneMark:placeToneMark,toneVowelIndex:toneVowelIndex,
+ pojBaseToTailo:pojBaseToTailo,tailoBaseToPoj:tailoBaseToPoj,convertSyllable:convertSyllable,
+ convertRoman:convertRoman,sandhiTone:sandhiTone,parseSyllable:parseSyllable,tokenize:tokenize,
+ hanToTailoRaw:hanToTailoRaw,hanToRoman:hanToRoman,tailoToHan:tailoToHan,dictSearch:dictSearch,
+ CHAR_DICT:CHAR_DICT,WORD_DICT:WORD_DICT,state:state};
+init(); /* script sits at end of body: DOM above is parsed */
+</script>
+</body>
+</html>
